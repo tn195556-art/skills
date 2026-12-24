@@ -2,14 +2,18 @@
 # Cach chay: chuot phai PowerShell -> "Run as administrator", roi go:
 #   powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\Desktop\don-o-C.ps1"
 # Script KHONG dung vao thu muc Windows he thong va Program Files.
-# Moi muc deu hoi truoc - go "y" moi xoa.
+# Mac dinh: tu dong xoa rac an toan, khong hoi.
+# Muon duoc hoi tung muc thi chay them:  -Hoi
+
+param([switch]$Hoi)
 
 function GB($b) { if (-not $b) { return 0 }; [math]::Round($b / 1GB, 2) }
 function SizeOf($path) {
     if (-not (Test-Path $path)) { return 0 }
     (Get-ChildItem $path -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
 }
-function Ask($q) { (Read-Host "$q (y/n)") -eq "y" }
+function Ask($q) { if (-not $Hoi) { Write-Host "$q -> tu dong: CO" -ForegroundColor DarkGray; return $true }; (Read-Host "$q (y/n)") -eq "y" }
+function AskAlways($q) { if (-not $Hoi) { return $false }; (Read-Host "$q (y/n)") -eq "y" }
 function Empty-Folder($path) {
     Get-ChildItem $path -Force -ErrorAction SilentlyContinue |
         Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
@@ -67,7 +71,7 @@ $out | Write-Host
 Write-Host "Da luu bao cao: $report`n" -ForegroundColor Green
 
 # Don dep
-Write-Host "=== DON DEP - moi muc deu hoi truoc ===" -ForegroundColor Cyan
+Write-Host "=== DON DEP ===" -ForegroundColor Cyan
 foreach ($k in $targets.Keys) {
     if ($sizes[$k] -lt 10MB) { continue }
     if (Ask "Xoa '$k' ($(GB $sizes[$k]) GB)?") {
@@ -89,10 +93,10 @@ if ($recycle -gt 10MB -and (Ask "Lam trong thung rac ($(GB $recycle) GB)?")) {
 if ($isAdmin -and (Ask "Don ban cap nhat Windows cu bang DISM? (an toan, mat 5-15 phut)")) {
     Dism.exe /Online /Cleanup-Image /StartComponentCleanup }
 
-if ($isAdmin -and $hib -and (Ask "Tat che do ngu dong (Hibernate) de xoa hiberfil.sys $(GB $hib.Length) GB? (mat tinh nang Hibernate/Fast Startup)")) {
+if ($isAdmin -and $hib -and (AskAlways "Tat che do ngu dong (Hibernate) de xoa hiberfil.sys $(GB $hib.Length) GB? (mat tinh nang Hibernate/Fast Startup)")) {
     powercfg /hibernate off; Write-Host "  Xong." -ForegroundColor Green }
 
-if ($isAdmin -and (Ask "Mo Disk Cleanup cua Windows de don them (chon 'Clean up system files')?")) {
+if ($isAdmin -and (AskAlways "Mo Disk Cleanup cua Windows de don them (chon 'Clean up system files')?")) {
     Start-Process cleanmgr.exe -ArgumentList "/d C:" }
 
 $freeAfter = (Get-PSDrive C).Free
